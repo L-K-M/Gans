@@ -61,10 +61,51 @@ jobs:
           path: linux/dist/gans-amd64.flatpak
           if-no-files-found: error
 
+  # The same files as an .rpm, installed in clean Fedora and openSUSE containers.
+  linux-rpm:
+    name: Repack as .rpm (Linux)
+    needs: linux-deb
+    runs-on: ubuntu-latest   # not a container: the installation test needs Docker
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: gans-deb
+          path: deb
+
+      - name: Build the .rpm
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm
+          scripts/build-rpm.sh deb/gans_*_all.deb dist
+
+      - name: Install it and load what the app imports
+        run: |
+          scripts/test-rpm.sh dist/gans-*.noarch.rpm sh -euc '
+            gans --version
+            cd /usr/share/gans && python3 -c "if True:
+              import gi
+              gi.require_version(\"Gtk\", \"3.0\")
+              gi.require_version(\"AyatanaAppIndicator3\", \"0.1\")
+              gi.require_foreign(\"cairo\")
+              from gi.repository import AyatanaAppIndicator3, Gtk
+              import nacl.bindings, secretstorage, Xlib.display
+              import gans.ui.app
+            "
+          '
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gans-rpm
+          path: dist/gans-*.noarch.rpm
+          if-no-files-found: error
+
   release:
     name: Build & publish (unsigned)
     runs-on: macos-15
-    needs: linux-deb
+    needs: [linux-deb, linux-rpm]
     steps:
       - uses: actions/checkout@v7
 
@@ -159,7 +200,13 @@ jobs:
           name: gans-flatpak
           path: ${{ runner.temp }}/flatpak
 
-      - name: Locate the .deb
+      - name: Download the Linux .rpm
+        uses: actions/download-artifact@v8
+        with:
+          name: gans-rpm
+          path: ${{ runner.temp }}/rpm
+
+      - name: Locate the Linux packages
         run: |
           DEB=$(find "$RUNNER_TEMP/deb" -name 'gans_*_all.deb' -print -quit)
           [ -n "$DEB" ] || { echo "::error::Linux .deb artifact not found"; exit 1; }
@@ -167,6 +214,9 @@ jobs:
           FLATPAK=$(find "$RUNNER_TEMP/flatpak" -name '*.flatpak' -print -quit)
           [ -n "$FLATPAK" ] || { echo "::error::Linux .flatpak artifact not found"; exit 1; }
           echo "FLATPAK=$FLATPAK" >> "$GITHUB_ENV"
+          RPM=$(find "$RUNNER_TEMP/rpm" -name 'gans-*.noarch.rpm' -print -quit)
+          [ -n "$RPM" ] || { echo "::error::Linux .rpm artifact not found"; exit 1; }
+          echo "RPM=$RPM" >> "$GITHUB_ENV"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
@@ -177,6 +227,8 @@ jobs:
             ${{ env.ZIP }}
             ${{ env.DEB }}
             ${{ env.FLATPAK }}
+            ${{ env.RPM }}
+          fail_on_unmatched_files: true
           generate_release_notes: true
           body: |
             ### Unsigned build
@@ -190,10 +242,12 @@ jobs:
             Gans needs the **Accessibility** permission only to type/paste a code into
             another app; copying from the menu works without it.
 
-            ### Linux (.deb)
+            ### Linux
 
-            `sudo apt install ./gans_${{ env.VERSION }}_all.deb` (Ubuntu 22.04+ and other
-            Debian-based distributions; dependencies resolve from the archive), or
+            `sudo apt install ./gans_${{ env.VERSION }}_all.deb` on Ubuntu 22.04+ and other
+            Debian-based distributions, `sudo dnf install ./gans-*.noarch.rpm` on Fedora or
+            `sudo zypper install --allow-unsigned-rpm ./gans-*.noarch.rpm` on openSUSE
+            (dependencies resolve from the archive), or
             `flatpak install ./gans-amd64.flatpak` — same payload sandboxed (X11 session
             required for typing/hotkeys; tray icon needs an SNI host or XEmbed). On GNOME the
             AppIndicator extension must be enabled (preinstalled on Ubuntu). The Quick Search

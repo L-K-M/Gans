@@ -62,7 +62,8 @@ in [linux/PLAN.md](linux/PLAN.md), user docs in [linux/README.md](linux/README.m
 - Tests: `cd linux && python3 -m unittest discover -s tests -t .` (GUI tests start their
   own Xvfb + private session bus via `tests/harness.py`; they skip without Xvfb).
 - Package: `linux/packaging/build-deb.sh` → `linux/dist/gans_<version>_all.deb`; lintian
-  must stay clean. CI: `.github/workflows/linux.yml`.
+  must stay clean. `scripts/build-rpm.sh` repacks it as an `.rpm`; a dependency or file
+  added to the `.deb` also goes into `rpm/gans.spec`. CI: `.github/workflows/linux.yml`.
 - Ente-specific gotchas (SRP padding, base64 flavours, memlimit units, secretstream tag
   leniency) apply identically — the Python and Swift implementations must agree byte for
   byte; `tests/vectors/libsodium.json` pins the crypto against libsodium itself.
