@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.0 - 2026-12-27
 
 - Linux: releases attach an `.rpm` for Fedora and openSUSE next to the `.deb`.
 - A hotkey press that arrives just as its shortcut is changed or turned off no
