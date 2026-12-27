@@ -76,3 +76,45 @@ jobs:
           name: gans-flatpak
           path: linux/dist/gans-amd64.flatpak
           if-no-files-found: error
+
+  # Repack the same .deb as an .rpm and install it in clean Fedora and openSUSE
+  # containers. The release workflow does the same with the released .deb.
+  rpm:
+    name: Repack as .rpm
+    needs: test-package
+    runs-on: ubuntu-latest   # not a container: the installation test needs Docker
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: gans-deb
+          path: deb
+
+      - name: Build the .rpm
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm
+          scripts/build-rpm.sh deb/gans_*_all.deb dist
+
+      - name: Install it and load what the app imports
+        run: |
+          scripts/test-rpm.sh dist/gans-*.noarch.rpm sh -euc '
+            gans --version
+            cd /usr/share/gans && python3 -c "if True:
+              import gi
+              gi.require_version(\"Gtk\", \"3.0\")
+              gi.require_version(\"AyatanaAppIndicator3\", \"0.1\")
+              gi.require_foreign(\"cairo\")
+              from gi.repository import AyatanaAppIndicator3, Gtk
+              import nacl.bindings, secretstorage, Xlib.display
+              import gans.ui.app
+            "
+          '
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gans-rpm
+          path: dist/gans-*.noarch.rpm
+          if-no-files-found: error

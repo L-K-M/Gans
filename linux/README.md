@@ -2,7 +2,7 @@
 
 The native Linux / Ubuntu build of Gans: a tray-resident client for
 [Ente Auth](https://ente.io/auth/) — your end-to-end encrypted 2FA codes, one keystroke
-away. It ships as an architecture-independent `.deb`.
+away. It ships as an architecture-independent `.deb`, `.rpm` and a Flatpak.
 
 - **Quick Search** — press the global hotkey (default **Ctrl+Alt+Space**) to open a
   Spotlight-style search field anywhere. Type to filter, press **Return**, and Gans
@@ -21,6 +21,13 @@ Download `gans_<version>_all.deb` from
 ```bash
 sudo apt install ./gans_<version>_all.deb    # resolves the dependencies from the archive
 gans                                          # or launch "Gans" from your app menu
+```
+
+On Fedora and openSUSE install the `.rpm` instead. It has the same files:
+
+```bash
+sudo dnf install ./gans-<version>-1.noarch.rpm                          # Fedora
+sudo zypper install --allow-unsigned-rpm ./gans-<version>-1.noarch.rpm  # openSUSE
 ```
 
 Or on any distro with Flatpak, `gans-amd64.flatpak` — the same payload
@@ -125,7 +132,14 @@ packaging/build-deb.sh --version 1.6.0 # override the version (CI passes the tag
 # needs flatpak + flatpak-builder, fetches the GNOME runtime on first build
 ../scripts/build-flatpak.sh            # → dist/gans-amd64.flatpak
 ../scripts/build-flatpak.sh --install  # build + install into --user flatpak
+
+# .rpm: repacks the .deb with rpm/gans.spec — needs dpkg-deb + rpmbuild
+../scripts/build-rpm.sh dist/gans_<version>_all.deb       # → dist/gans-<version>-1.noarch.rpm
+../scripts/test-rpm.sh dist/gans-<version>-1.noarch.rpm gans --version   # needs Docker
 ```
+
+`rpm/gans.spec` lists the packaged files, so a file added to the `.deb` fails the
+`.rpm` build until the spec names it.
 
 The version defaults to `MARKETING_VERSION` in `Gans.xcodeproj` so the Linux and macOS
 builds stay in step; the release workflow derives it from the git tag. The script stages

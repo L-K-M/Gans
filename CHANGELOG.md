@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Linux: releases attach an `.rpm` for Fedora and openSUSE next to the `.deb`.
 - A hotkey press that arrives just as its shortcut is changed or turned off no
   longer fires the old action (Keycap 0.1.1).
 - When GitHub's rate limit stops a Check for Updates, the alert says when to

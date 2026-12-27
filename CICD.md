@@ -35,7 +35,10 @@ Runs on pull requests and pushes to `main` / `claude/**`, on `ubuntu-latest` (24
    and end-to-end tests).
 3. `packaging/build-deb.sh`, `lintian --fail-on error`, then `apt install ./gans_*.deb`
    and a smoke run of the installed `gans --version`.
-4. Upload the `.deb` as the `gans-deb` artifact.
+4. Upload the `.deb` as the `gans-deb` artifact, and repack it as a Flatpak bundle.
+5. Job `rpm`: repack the same `.deb` with `scripts/build-rpm.sh` and `rpm/gans.spec`, then
+   install the `.rpm` in clean Fedora and openSUSE Tumbleweed containers
+   (`scripts/test-rpm.sh`) and load the modules the app imports.
 
 Local equivalent: `cd linux && python3 -m unittest discover -s tests -t . && packaging/build-deb.sh`.
 
@@ -44,7 +47,8 @@ Local equivalent: `cd linux && python3 -m unittest discover -s tests -t . && pac
 Triggered by pushing a `v*` tag (the tag is the source of truth for the version).
 
 0. Job `linux-deb` (`ubuntu-latest`): build `gans_<version>_all.deb` with `VERSION` from
-   the tag, run lintian, upload it as an artifact. The macOS job below `needs` it.
+   the tag, run lintian, upload it as an artifact, and repack it as a Flatpak bundle.
+   Job `linux-rpm` repacks and checks the `.rpm` as above. The macOS job below `needs` both.
 1. Check that `NSHumanReadableCopyright` states the Unlicense, and derive `VERSION` from
    the tag (`v1.2.0` → `1.2.0`).
 2. Resolve packages, then build Release unsigned with the version baked in.
@@ -52,8 +56,8 @@ Triggered by pushing a `v*` tag (the tag is the source of truth for the version)
    --deep --sign -`) — required to launch on Apple Silicon, but **not** a Developer ID
    signature and **not** notarized.
 4. Package a `.zip` (`ditto`) and a `.dmg` (`create-dmg`), and check the notices in both.
-5. Download the Linux `.deb` artifact and publish a GitHub Release with all three assets
-   (`.dmg`, `.zip`, `.deb`), Gatekeeper-bypass notes, and Linux install notes.
+5. Download the Linux artifacts and publish a GitHub Release with all five assets (`.dmg`,
+   `.zip`, `.deb`, `.rpm`, `.flatpak`), Gatekeeper-bypass notes, and Linux install notes.
 
 No secrets, certificates, or notarization credentials are used — distribution is
 intentionally unsigned (same model as the sibling apps).
