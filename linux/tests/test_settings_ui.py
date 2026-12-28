@@ -84,6 +84,7 @@ class FakeHotkeyManager:
 
 class FakeAppLock:
     def __init__(self):
+        self.is_available = True
         self.is_enabled = False
         self.is_locked = False
         self.locks = 0
@@ -426,6 +427,16 @@ class SettingsUITests(unittest.TestCase):
         self.assertEqual(window.hotkey_status_label.get_text(), "Bind gans toggle yourself.")
 
     # MARK: Security / typing / startup / updates
+
+    def test_no_lock_without_a_way_to_unlock(self):
+        self.app_lock.is_available = False
+        window = self.show()
+        self.assertFalse(window.require_unlock_switch.get_sensitive())
+        self.assertFalse(window.lock_now_button.get_sensitive())
+        self.assertEqual(window.unlock_caption.get_text(), self.settings_module.UNLOCK_UNAVAILABLE)
+        self.prefs.require_unlock = True   # set by an older version: must stay possible to turn off
+        window.refresh()
+        self.assertTrue(window.require_unlock_switch.get_sensitive())
 
     def test_lock_now(self):
         window = self.show()

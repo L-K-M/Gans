@@ -90,6 +90,7 @@ class FakeVault:
 class FakeAppLock:
     def __init__(self):
         self._observers = []
+        self.is_available = True
         self.is_locked = False
 
     def on_change(self, callback):
@@ -235,6 +236,13 @@ class StatusItemControllerTests(TrayTestCase):
         for entry in entries:
             self.assertTrue(row(self.menu, entry.display_name).get_sensitive())
         self.assertEqual(self.controller.icon_name, Icon.KEY)
+
+    def test_no_lock_now_without_a_way_to_unlock(self):
+        self.lock.is_available = False
+        self.addCleanup(setattr, self.lock, "is_available", True)
+        self.vault.sign_in(make_entries(1))
+        self.assertNotIn("Lock Now", labels(self.menu))
+        self.assertIn("Sign Out", labels(self.menu))
 
     def test_every_entry_is_listed_in_order(self):
         entries = make_entries(80)

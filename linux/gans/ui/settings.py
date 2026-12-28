@@ -53,6 +53,8 @@ _CLEAR_DELAYS: Tuple[Tuple[str, int], ...] = (("15 seconds", 15), ("30 seconds",
 UNLOCK_CAPTION = ("When on, Gans locks on launch (and via “Lock Now”) and asks for your password through the "
                   "system’s authentication dialog before showing or typing any codes. The Ente token and key "
                   "stay in your keyring.")
+UNLOCK_UNAVAILABLE = ("Gans cannot ask for your password here, so it cannot lock itself. "
+                      "The .deb and .rpm packages can.")
 TYPING_AVAILABLE = "Typing into other apps: available (X11)"
 TYPING_UNAVAILABLE = "Typing into other apps: unavailable — codes are copied to the clipboard instead"
 TYPING_CAPTION = ("Automatic typing and pasting require a native X11 session with XTest. "
@@ -360,8 +362,10 @@ class SettingsWindow(Gtk.Window):
         section = self._add_section("Security")
         self.require_unlock_switch = self._switch(lambda active: setattr(self._prefs, "require_unlock", active))
         section.add_labeled("Require your password to unlock", self.require_unlock_switch)
-        section.add_caption(UNLOCK_CAPTION)
+        available = bool(self._app_lock.is_available)
+        _row, self.unlock_caption = section.add_caption(UNLOCK_CAPTION if available else UNLOCK_UNAVAILABLE)
         _row, self.lock_now_button = section.add_button("Lock Now", self._lock_now)
+        self.lock_now_button.set_sensitive(available)
 
     def _build_typing(self) -> None:
         section = self._add_section("Typing")
@@ -484,6 +488,8 @@ class SettingsWindow(Gtk.Window):
 
     def _refresh_security(self) -> None:
         self.require_unlock_switch.set_active(self._prefs.require_unlock)
+        # Without a way to unlock it can only be turned off.
+        self.require_unlock_switch.set_sensitive(bool(self._app_lock.is_available or self._prefs.require_unlock))
 
     def _refresh_typing(self) -> None:
         available = bool(self._injector.can_inject)

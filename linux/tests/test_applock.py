@@ -121,6 +121,13 @@ class AppLockTests(unittest.TestCase):
                 self.assertFalse(self.authenticate(lock))
         self.assertTrue(lock.is_locked)
 
+    def test_available_only_with_pkcheck(self):
+        lock = self.lock(locked=False)
+        for found, available in ((None, False), ("/usr/bin/pkcheck", True)):
+            with patch.dict(os.environ, {"GANS_PKCHECK": ""}), \
+                    patch("gans.platform.applock.shutil.which", return_value=found):
+                self.assertEqual(lock.is_available, available)
+
     def test_no_pkcheck_on_path_stays_locked(self):
         with patch.dict(os.environ, {"GANS_PKCHECK": ""}), patch("gans.platform.applock.shutil.which", return_value=None):
             lock = self.lock()

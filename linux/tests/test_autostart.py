@@ -62,6 +62,14 @@ class LaunchAtLoginTests(unittest.TestCase):
         self.assertIn("X-GNOME-Autostart-enabled=true", self.path.read_text())
         self.assertTrue(LaunchAtLogin.is_enabled())
 
+    def test_flatpak_starts_through_flatpak_run(self):
+        LaunchAtLogin.set(True)   # "Exec=gans", which older Flatpaks wrote too
+        with patch("gans.platform.autostart.flatpak_id", return_value="ch.lkmc.Gans"):
+            self.assertFalse(LaunchAtLogin.is_enabled())   # starts nothing: the host has no "gans"
+            LaunchAtLogin.set(True)
+            self.assertIn("Exec=flatpak run ch.lkmc.Gans", self.path.read_text(encoding="utf-8").splitlines())
+            self.assertTrue(LaunchAtLogin.is_enabled())
+
     def test_only_the_desktop_entry_group_counts(self):
         self.path.parent.mkdir(parents=True)
         self.path.write_text("# comment\n[Desktop Entry]\nName=Gans\nName[de]=Gans\nExec=gans\n\n[Desktop Action x]\nHidden=true\n")

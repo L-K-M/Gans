@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Linux: the Flatpak can use the network. Before, it could not sign in, sync or
+  check for updates.
+- Linux: "Launch at login" works in the Flatpak. If you had turned it on, turn
+  it on again in Settings.
+- Linux: the Flatpak names the command to bind to a shortcut as you have to type
+  it, `flatpak run ch.lkmc.Gans toggle`.
+- Linux: the Flatpak no longer offers the password lock. It cannot ask for the
+  password, so a locked Gans could not be unlocked again.
+
 ## 1.6.0 - 2026-12-27
 
 - Linux: releases attach an `.rpm` for Fedora and openSUSE next to the `.deb`.

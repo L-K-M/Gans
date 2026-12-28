@@ -37,8 +37,9 @@ from typing import Callable, Optional
 
 from .. import log
 from ..hotkeyspec import HotkeySpec
+from .session import flatpak_id
 
-__all__ = ["HotkeyManager", "HotkeyStatus", "manual_instructions", "toggle_command"]
+__all__ = ["HotkeyManager", "HotkeyStatus", "command_hint", "manual_instructions", "toggle_command"]
 
 Dispatch = Callable[[Callable[[], object]], object]
 
@@ -57,7 +58,11 @@ def toggle_command() -> Optional[str]:
     an executable named ``gans`` (``/usr/bin/gans`` for the package, ``linux/bin/gans`` in
     a source-tree run), else whichever ``gans`` is on PATH; either reaches the running
     instance through D-Bus activation. ``python -m gans`` with no ``gans`` on PATH yields
-    None, and the GNOME backend then falls through to the others."""
+    None, and the GNOME backend then falls through to the others. A Flatpak's launcher
+    exists only in its sandbox, so there the command goes through ``flatpak run``."""
+    app_id = flatpak_id()
+    if app_id:
+        return f"flatpak run {app_id} toggle"
     launcher = _launcher() or shutil.which("gans")
     if not launcher:
         return None
@@ -79,7 +84,7 @@ def _launcher() -> Optional[str]:
     return path
 
 
-def _command_hint() -> str:
+def command_hint() -> str:
     """What to tell the user to bind: the resolved command, else the documented one."""
     return toggle_command() or TOGGLE_COMMAND
 
@@ -88,7 +93,7 @@ def manual_instructions(spec: Optional[HotkeySpec] = None) -> str:
     """What Settings shows when Gans can't register the shortcut itself: the user binds
     ``gans toggle`` in the desktop's own keyboard settings."""
     key = f" (for example {spec.display_string})" if spec is not None else ""
-    return (f'To open Quick Search from anywhere, bind the command "{_command_hint()}" to a keyboard '
+    return (f'To open Quick Search from anywhere, bind the command "{command_hint()}" to a keyboard '
             f"shortcut{key} in your desktop's keyboard settings (usually Settings → Keyboard → "
             "Custom Shortcuts).")
 
@@ -263,7 +268,7 @@ class HotkeyManager:
             if not grabber.register(spec, self._on_pressed):
                 return HotkeyStatus("none", False, (
                     f"Couldn't grab {spec.display_string} on the X server — another app may already use it. "
-                    f'Try a different combination, or bind "{_command_hint()}" in your desktop\'s keyboard '
+                    f'Try a different combination, or bind "{command_hint()}" in your desktop\'s keyboard '
                     "settings."))
             wayland = session_type() == "wayland"
         except (ImportError, ValueError) as error:
@@ -276,6 +281,6 @@ class HotkeyManager:
         detail = f"{spec.display_string} is grabbed on the X server."
         if wayland:
             detail += (" This is a Wayland session, so the shortcut only works while an X11 (XWayland) app "
-                       f'is focused. For a session-wide shortcut, bind "{_command_hint()}" in your desktop\'s '
+                       f'is focused. For a session-wide shortcut, bind "{command_hint()}" in your desktop\'s '
                        "keyboard settings instead.")
         return HotkeyStatus("x11", True, detail)

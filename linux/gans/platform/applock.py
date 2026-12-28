@@ -68,6 +68,12 @@ class AppLock:
     def is_enabled(self) -> bool:
         return self._prefs.require_unlock
 
+    @property
+    def is_available(self) -> bool:
+        """Whether there is a ``pkcheck`` that can ask for the password. The Flatpak has
+        none, so Gans offers no lock there: nothing could open it again."""
+        return self._pkcheck_binary() is not None
+
     def on_change(self, callback: Callable[[], None]) -> None:
         self._observers.append(callback)
 
