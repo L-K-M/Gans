@@ -35,7 +35,8 @@ Runs on pull requests and pushes to `main` / `claude/**`, on `ubuntu-latest` (24
    and end-to-end tests).
 3. `packaging/build-deb.sh`, `lintian --fail-on error`, then `apt install ./gans_*.deb`
    and a smoke run of the installed `gans --version`.
-4. Upload the `.deb` as the `gans-deb` artifact, and repack it as a Flatpak bundle.
+4. Upload the `.deb` as the `gans-deb` artifact, repack it as a Flatpak bundle, and
+   start that on a virtual screen (`scripts/test-flatpak.sh`).
 5. Job `rpm`: repack the same `.deb` with `scripts/build-rpm.sh` and `rpm/gans.spec`, then
    install the `.rpm` in clean Fedora and openSUSE Tumbleweed containers
    (`scripts/test-rpm.sh`) and load the modules the app imports.
