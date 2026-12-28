@@ -237,7 +237,8 @@ class StatusItemController:
         self._add_separator()
         self._add_item("Quick Search…", self._on_quick_search)
         self._add_item("Refresh Now", self._refresh)
-        self._add_item("Lock Now", self._app_lock.lock)
+        if self._app_lock.is_available:
+            self._add_item("Lock Now", self._app_lock.lock)
         self._add_item("Sign Out", self._vault.sign_out)
         self._add_separator()
         self._add_common_footer()  # Settings, Check for Updates, then Quit last.

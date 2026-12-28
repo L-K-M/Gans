@@ -3,14 +3,19 @@
 The answers steer the platform layer: which hotkey backend to use (GNOME's custom
 keybindings vs. the portal vs. ``XGrabKey``), whether native X11 typing is safe,
 and how to word clipboard-only fallbacks. Everything here
-is a pure function of ``os.environ`` so it's trivially unit-testable.
+is a pure function of ``os.environ`` (plus one marker file for Flatpak) so it's
+trivially unit-testable.
 """
 
 from __future__ import annotations
 
 import os
+from typing import Optional
 
-__all__ = ["session_type", "desktop", "is_gnome", "has_x_display"]
+__all__ = ["session_type", "desktop", "is_gnome", "has_x_display", "flatpak_id"]
+
+#: Every Flatpak sandbox has this file.
+FLATPAK_INFO = "/.flatpak-info"
 
 
 # MARK: Session
@@ -60,3 +65,15 @@ def is_gnome() -> bool:
     if session.startswith("gnome") or session in ("ubuntu", "pop"):
         return True
     return bool(os.environ.get("GNOME_DESKTOP_SESSION_ID"))
+
+
+# MARK: Sandbox
+
+def flatpak_id() -> Optional[str]:
+    """The app ID when running as a Flatpak, else None. Commands the desktop runs for us
+    must then be ``flatpak run <id> …``: neither ``gans`` nor any path in the sandbox
+    exists outside it. ``FLATPAK_ID`` alone isn't proof: a program that another Flatpak
+    started on the host can inherit it."""
+    if not os.path.exists(FLATPAK_INFO):
+        return None
+    return os.environ.get("FLATPAK_ID") or None

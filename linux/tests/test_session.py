@@ -1,4 +1,5 @@
 import os
+import tempfile
 import unittest
 from unittest import mock
 
@@ -75,6 +76,18 @@ class DesktopTests(unittest.TestCase):
     def test_current_desktop_overrides_legacy_hints(self):
         with environ(XDG_CURRENT_DESKTOP="KDE", DESKTOP_SESSION="gnome"):
             self.assertFalse(session.is_gnome())
+
+
+class FlatpakTests(unittest.TestCase):
+    def test_needs_the_sandbox_marker_and_the_variable(self):
+        with tempfile.NamedTemporaryFile() as marker, mock.patch.object(session, "FLATPAK_INFO", marker.name):
+            with environ(FLATPAK_ID="ch.lkmc.Gans"):
+                self.assertEqual(session.flatpak_id(), "ch.lkmc.Gans")
+            with environ():
+                self.assertIsNone(session.flatpak_id())
+        with mock.patch.object(session, "FLATPAK_INFO", "/nonexistent/.flatpak-info"), \
+                environ(FLATPAK_ID="org.example.Terminal"):   # inherited, not our sandbox
+            self.assertIsNone(session.flatpak_id())
 
 
 if __name__ == "__main__":

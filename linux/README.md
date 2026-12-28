@@ -35,7 +35,9 @@ sandboxed (`flatpak install ./gans-amd64.flatpak`, pulls the GNOME runtime
 from Flathub). The sandbox keeps Gans's X11-only feature set: typing,
 session focus tracking, and X11 key grabs need a native X11 session (they
 do not work over XWayland-in-Wayland hosts either); the tray icon renders
-only where an SNI host or XEmbed tray exists.
+only where an SNI host or XEmbed tray exists. There is no `gans` command
+outside the sandbox: write `flatpak run ch.lkmc.Gans toggle` instead of
+`gans toggle`.
 
 Supported: Ubuntu 22.04 LTS and newer (and other Debian-based distributions with
 Python ≥ 3.10 and GTK 3). Ubuntu 24.04 on GNOME/Wayland is the primary target.
@@ -59,7 +61,7 @@ Settings → Quick Search shows which one is active:
 | Session | Mechanism |
 |---|---|
 | GNOME (X11 or Wayland) | A custom shortcut "Gans Quick Search" running `gans toggle`, added to Settings → Keyboard → Custom Shortcuts. Changing the hotkey in Gans updates it; signing out of GNOME's shortcut list removes it. |
-| KDE Plasma (Wayland) and other portals | The XDG **GlobalShortcuts** portal (the desktop asks you to confirm the binding once). |
+| KDE Plasma (Wayland) and other portals, and the Flatpak on GNOME 48 and newer | The XDG **GlobalShortcuts** portal (the desktop asks you to confirm the binding once). |
 | Classic X11 desktops (XFCE, MATE, Cinnamon, i3…) | An X11 key grab. |
 | Anything else | Bind the command `gans toggle` to a shortcut in your desktop's keyboard settings — Settings in Gans shows the exact instructions. |
 
@@ -89,7 +91,7 @@ masked codes · **Esc** clear, then dismiss · `#tag` filters by Ente tag.
 | Encrypted entity cache | `~/.local/share/gans/entities.json` (Ente's encrypted blobs only, mode 0600) |
 | Preferences | `~/.config/gans/preferences.json` |
 | Launch at login | `~/.config/autostart/ch.lkmc.Gans.desktop` (Settings → Startup) |
-| App lock | polkit action `ch.lkmc.gans.unlock` — the system dialog asks for *your own* password (Settings → Security) |
+| App lock | polkit action `ch.lkmc.gans.unlock` — the system dialog asks for *your own* password (Settings → Security). Not in the Flatpak, which cannot ask for it. |
 
 The password is used once to unwrap the key hierarchy and then dropped. Plaintext TOTP
 secrets exist in memory only. Nothing secret is logged. Copied codes are cleared from the

@@ -414,6 +414,12 @@ class ToggleCommandTests(unittest.TestCase):
                 self.which({"gans": "/usr/bin/gans"}):
             self.assertEqual(toggle_command(), "/usr/bin/gans toggle")
 
+    def test_flatpak_names_a_command_that_exists_outside_the_sandbox(self):
+        with patch("gans.platform.hotkey.flatpak_id", return_value="ch.lkmc.Gans"), \
+                patch.object(sys, "argv", ["/app/bin/gans"]), self.which({"gans": "/app/bin/gans"}):
+            self.assertEqual(toggle_command(), "flatpak run ch.lkmc.Gans toggle")
+            self.assertIn('"flatpak run ch.lkmc.Gans toggle"', manual_instructions(SPEC))
+
     def test_none_when_nothing_is_invocable(self):
         with patch.object(sys, "argv", ["/usr/lib/python3/unittest/__main__.py"]), self.which({}):
             self.assertIsNone(toggle_command())

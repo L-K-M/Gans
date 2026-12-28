@@ -6,6 +6,9 @@ at login, so enabling means writing ``ch.lkmc.Gans.desktop`` there and disabling
 deleting it. A file the user (or a desktop's Startup Applications panel) has switched off
 with ``Hidden=true`` or ``X-GNOME-Autostart-enabled=false`` counts as disabled too, so
 Settings reflects what the desktop will actually do.
+
+In a Flatpak ``XDG_CONFIG_HOME`` is private to the app, except for this folder: the
+manifest's ``xdg-config/autostart`` permission maps it to the desktop's.
 """
 
 from __future__ import annotations
@@ -15,6 +18,7 @@ import tempfile
 from pathlib import Path
 
 from .. import log
+from .session import flatpak_id
 
 __all__ = ["LaunchAtLogin"]
 
@@ -26,7 +30,7 @@ class LaunchAtLogin:
         "Type=Application\n"
         "Name=Gans\n"
         "Comment=Ente Auth codes, one keystroke away\n"
-        "Exec=gans\n"
+        "Exec={command}\n"
         "Icon=ch.lkmc.Gans\n"
         "Terminal=false\n"
         "Categories=Utility;\n"
@@ -38,6 +42,12 @@ class LaunchAtLogin:
     def path() -> Path:
         base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
         return Path(base) / "autostart" / LaunchAtLogin.FILE_NAME
+
+    @staticmethod
+    def command() -> str:
+        """What the desktop runs at login."""
+        app_id = flatpak_id()
+        return f"flatpak run {app_id}" if app_id else "gans"
 
     # MARK: State
 
@@ -53,6 +63,9 @@ class LaunchAtLogin:
             return False
         if entries.get("x-gnome-autostart-enabled", "").lower() == "false":
             return False
+        # The Flatpak used to write "Exec=gans", which starts nothing there.
+        if flatpak_id() and entries.get("exec") != cls.command():
+            return False
         return True
 
     @classmethod
@@ -67,7 +80,7 @@ class LaunchAtLogin:
                 handle = tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent,
                                                      prefix=".gans-autostart-", delete=False)
                 with handle:
-                    handle.write(cls.CONTENT)
+                    handle.write(cls.CONTENT.format(command=cls.command()))
                 os.chmod(handle.name, 0o644)
                 os.replace(handle.name, path)
             elif path.exists():

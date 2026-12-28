@@ -26,7 +26,7 @@ from ..ente.vault import EnteVault  # noqa: E402
 from ..platform.applock import AppLock  # noqa: E402
 from ..platform.clipboard import Clipboard  # noqa: E402
 from ..platform.honk import Honk  # noqa: E402
-from ..platform.hotkey import HotkeyManager  # noqa: E402
+from ..platform.hotkey import HotkeyManager, command_hint  # noqa: E402
 from ..platform.inject import CodeInjector  # noqa: E402
 from ..platform.x11 import X11Session  # noqa: E402
 from ..prefs import Preferences  # noqa: E402
@@ -324,8 +324,8 @@ class GansApplication(Gtk.Application):
             message = (f"Gans lives in your system tray. Press {self.prefs.hotkey.display_string} anywhere to "
                        "search your 2FA codes.")
         else:
-            message = ("Gans lives in your system tray. Bind a keyboard shortcut to “gans toggle” to search "
-                       "your 2FA codes from anywhere.")
+            message = (f"Gans lives in your system tray. Bind a keyboard shortcut to “{command_hint()}” to "
+                       "search your 2FA codes from anywhere.")
 
         def show() -> bool:
             self.toast.show(message, duration=12, action_title="Try it", action=self.quick_search.show)
