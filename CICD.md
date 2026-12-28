@@ -11,7 +11,7 @@ pushes to `main` they are skipped.
 
 ## CI — `.github/workflows/ci.yml`
 
-Runs on pull requests and pushes to `main`.
+Runs when started by hand. On pull requests and pushes to `main` its job is skipped.
 
 1. Checkout, check that `NSHumanReadableCopyright` states the Unlicense, select Xcode
    16.2, install `xcbeautify`.
